@@ -187,6 +187,8 @@ cp .env.example .env            # fill in SUPABASE_URL, SUPABASE_KEY, AES_SECRET
 uvicorn app.main:app --reload
 ```
 
+The [service status dashboard](dashboard/README.md) checks `/health`. If the API reports HTTP 503, fill in the three backend settings above and restart it. The dashboard never needs the service key.
+
 API docs available at [http://localhost:8000/docs](http://localhost:8000/docs) in development mode.
 
 ### Extension

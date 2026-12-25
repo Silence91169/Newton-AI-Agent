@@ -10,7 +10,7 @@ from __future__ import annotations
 import os
 import sys
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from loguru import logger
 
@@ -31,7 +31,7 @@ logger.add(
 )
 
 # ── App ───────────────────────────────────────────────────────────────────────
-from app.config import CORS_ORIGINS, ENVIRONMENT  # noqa: E402 — after logger setup
+from app.config import ENVIRONMENT, SUPABASE_KEY, SUPABASE_URL  # noqa: E402 — after logger setup
 
 app = FastAPI(
     title="Newton AI Agent",
@@ -50,9 +50,15 @@ app.add_middleware(
 )
 
 # ── Routers ───────────────────────────────────────────────────────────────────
-from app.routes.solve import router as solve_router  # noqa: E402
+configured = bool(SUPABASE_URL and SUPABASE_KEY and os.getenv("AES_SECRET_KEY"))
+if configured:
+    from app.routes.solve import router as solve_router
 
-app.include_router(solve_router)
+    app.include_router(solve_router)
+else:
+    @app.post("/solve", include_in_schema=False)
+    def unavailable():
+        raise HTTPException(status_code=503, detail="Backend configuration is incomplete")
 
 # ── Root routes ───────────────────────────────────────────────────────────────
 
@@ -63,6 +69,8 @@ def root():
 
 @app.get("/health", tags=["meta"])
 def health():
+    if not configured:
+        raise HTTPException(status_code=503, detail="Backend configuration is incomplete")
     return {"status": "ok"}
 
 
